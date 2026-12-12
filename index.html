@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Custom 2-Player Spinner Wheel</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1e293b, #0f172a);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #38bdf8, #fb7185);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sound-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+    }
+
+    .sound-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .inputs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .input-group label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .label-left {
+      color: #38bdf8;
+    }
+
+    .label-right {
+      color: #fb7185;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-group input.left-input:focus {
+      border-color: #06b6d4;
+    }
+
+    .input-group input.right-input:focus {
+      border-color: #f43f5e;
+    }
+
+    .scoreboard {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .score-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+
+    .score-name {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .score-val {
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    .score-left {
+      color: #38bdf8;
+    }
+
+    .score-right {
+      color: #fb7185;
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #94a3b8;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .reset-btn:hover {
+      color: #fff;
+      border-color: #fff;
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      width: 340px;
+      height: 340px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55));
+      transition: transform 0.15s ease;
+    }
+
+    .wheel-wrapper:active {
+      transform: scale(0.985);
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .winner-banner {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .winner-banner.active-left {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: #06b6d4;
+      color: #67e8f9;
+      transform: scale(1.04);
+    }
+
+    .winner-banner.active-right {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: #f43f5e;
+      color: #fda4af;
+      transform: scale(1.04);
+    }
+
+    .spin-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #fff;
+      background: linear-gradient(135deg, #06b6d4, #f43f5e);
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(244, 63, 94, 0.35);
+      transition: transform 0.15s, opacity 0.2s;
+    }
+
+    .spin-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="container">
+    <div class="header">
+      <h1>Spinner Showdown</h1>
+      <button class="sound-btn" id="soundToggle" title="Toggle Sound">🔊 Sound On</button>
+    </div>
+
+    <div class="inputs-row">
+      <div class="input-group">
+        <label class="label-left" for="nameLeftInput">Your Name</label>
+        <input
+          type="text"
+          id="nameLeftInput"
+          class="left-input"
+          placeholder="Enter your name"
+          maxlength="18"
+        />
+      </div>
+      <div class="input-group">
+        <label class="label-right" for="nameRightInput">Friend's Name</label>
+        <input
+          type="text"
+          id="nameRightInput"
+          class="right-input"
+          placeholder="Enter friend's name"
+          maxlength="18"
+        />
+      </div>
+    </div>
+
+    <div class="scoreboard">
+      <div class="score-box">
+        <span class="score-name" id="scoreNameLeft">Your Name</span>
+        <span class="score-val score-left" id="scoreLeft">0</span>
+      </div>
+      <button class="reset-btn" id="resetBtn">Reset</button>
+      <div class="score-box">
+        <span class="score-name" id="scoreNameRight">Friend's Name</span>
+        <span class="score-val score-right" id="scoreRight">0</span>
+      </div>
+    </div>
+
+    <div class="wheel-wrapper" id="wheelWrapper" title="Click to spin!">
+      <svg viewBox="0 0 400 400" id="spinnerSvg">
+        <defs>
+          <!-- Wooden Rim Gradient -->
+          <radialGradient id="woodRim" cx="50%" cy="50%" r="50%">
+            <stop offset="84%" stop-color="#8b5a2b" />
+            <stop offset="92%" stop-color="#a97142" />
+            <stop offset="97%" stop-color="#6f431d" />
+            <stop offset="100%" stop-color="#4e2e12" />
+          </radialGradient>
+
+          <!-- Left Half Gradient (Cyan/Teal) -->
+          <linearGradient id="leftHalfGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#22d3ee" />
+            <stop offset="100%" stop-color="#0891b2" />
+          </linearGradient>
+
+          <!-- Right Half Gradient (Coral/Orange-Red) -->
+          <linearGradient id="rightHalfGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fb7185" />
+            <stop offset="100%" stop-color="#e11d48" />
+          </linearGradient>
+
+          <!-- Metallic Arrow Gradient -->
+          <linearGradient id="arrowMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f8fafc" />
+            <stop offset="50%" stop-color="#94a3b8" />
+            <stop offset="100%" stop-color="#334155" />
+          </linearGradient>
+
+          <!-- Gold Pivot Gradient -->
+          <radialGradient id="goldCap" cx="35%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#fef08a" />
+            <stop offset="55%" stop-color="#eab308" />
+            <stop offset="100%" stop-color="#854d0e" />
+          </radialGradient>
+        </defs>
+
+        <!-- Outer Wooden Base -->
+        <circle cx="200" cy="200" r="196" fill="url(#woodRim)" />
+
+        <!-- Rim Notches Group (Populated via JS) -->
+        <g id="rimNotches"></g>
+
+        <!-- Left Semicircle (90 deg to 270 deg) -->
+        <path d="M 200 26 A 174 174 0 0 0 200 374 Z" fill="url(#leftHalfGrad)" />
+
+        <!-- Right Semicircle (-90 deg to 90 deg) -->
+        <path d="M 200 26 A 174 174 0 0 1 200 374 Z" fill="url(#rightHalfGrad)" />
+
+        <!-- Center Dividing Line -->
+        <line x1="200" y1="26" x2="200" y2="374" stroke="#ffffff" stroke-width="3" opacity="0.85" />
+
+        <!-- Inner Bevel Ring -->
+        <circle cx="200" cy="200" r="174" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="4" />
+
+        <!-- Player Labels -->
+        <text
+          id="wheelTextLeft"
+          x="114"
+          y="206"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="22"
+          font-weight="800"
+          style="text-shadow: 0 2px 4px rgba(0,0,0,0.35);"
+        >
+          Your Name
+        </text>
+
+        <text
+          id="wheelTextRight"
+          x="286"
+          y="206"
+          text-anchor="middle"
+          fill="#ffffff"
+          font-size="22"
+          font-weight="800"
+          style="text-shadow: 0 2px 4px rgba(0,0,0,0.35);"
+        >
+          Friend's Name
+        </text>
+
+        <!-- Rotating Arrow Group (0 deg points straight UP) -->
+        <g id="arrowGroup" transform="rotate(35 200 200)">
+          <!-- Drop shadow for arrow -->
+          <g transform="translate(3, 5)" opacity="0.35">
+            <rect x="195" y="75" width="10" height="215" rx="4" fill="#000" />
+            <polygon points="200,45 180,82 220,82" fill="#000" />
+            <polygon points="187,275 200,262 213,275 213,302 200,290 187,302" fill="#000" />
+          </g>
+
+          <!-- Arrow Tail Feathers -->
+          <polygon
+            points="187,275 200,262 213,275 213,302 200,290 187,302"
+            fill="#475569"
+            stroke="#1e293b"
+            stroke-width="2"
+          />
+
+          <!-- Arrow Shaft -->
+          <rect
+            x="195"
+            y="75"
+            width="10"
+            height="215"
+            rx="4"
+            fill="url(#arrowMetal)"
+            stroke="#1e293b"
+            stroke-width="2"
+          />
+
+          <!-- Arrowhead -->
+          <polygon
+            points="200,45 180,82 220,82"
+            fill="url(#arrowMetal)"
+            stroke="#1e293b"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+
+          <!-- Center Pivot Pin -->
+          <circle cx="200" cy="200" r="18" fill="url(#goldCap)" stroke="#422006" stroke-width="2.5" />
+          <circle cx="200" cy="200" r="6" fill="#fef9c3" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="winner-banner" id="winnerBanner">
+      Tap the wheel or press Spin!
+    </div>
+
+    <button class="spin-btn" id="spinBtn">Spin Arrow</button>
+  </div>
+
+  <script>
+    // DOM Elements
+    const nameLeftInput = document.getElementById('nameLeftInput');
+    const nameRightInput = document.getElementById('nameRightInput');
+    const wheelTextLeft = document.getElementById('wheelTextLeft');
+    const wheelTextRight = document.getElementById('wheelTextRight');
+    const scoreNameLeft = document.getElementById('scoreNameLeft');
+    const scoreNameRight = document.getElementById('scoreNameRight');
+    const scoreLeftEl = document.getElementById('scoreLeft');
+    const scoreRightEl = document.getElementById('scoreRight');
+    const arrowGroup = document.getElementById('arrowGroup');
+    const wheelWrapper = document.getElementById('wheelWrapper');
+    const spinBtn = document.getElementById('spinBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const winnerBanner = document.getElementById('winnerBanner');
+    const soundToggle = document.getElementById('soundToggle');
+    const rimNotches = document.getElementById('rimNotches');
+
+    // State
+    let currentAngle = 35; // Initial angle in degrees (0 = straight up)
+    let isSpinning = false;
+    let scoreLeft = 0;
+    let scoreRight = 0;
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    // Generate 16 decorative wooden rim notches
+    for (let i = 0; i < 16; i++) {
+      const deg = i * (360 / 16);
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rect.setAttribute('x', '197');
+      rect.setAttribute('y', '6');
+      rect.setAttribute('width', '6');
+      rect.setAttribute('height', '14');
+      rect.setAttribute('rx', '3');
+      rect.setAttribute('fill', '#4e2e12');
+      rect.setAttribute('transform', `rotate(${deg} 200 200)`);
+      rimNotches.appendChild(rect);
+    }
+
+    // Dynamic Name & Font Scaling Helper
+    function getLeftName() {
+      return nameLeftInput.value.trim() || 'Your Name';
+    }
+
+    function getRightName() {
+      return nameRightInput.value.trim() || "Friend's Name";
+    }
+
+    function fitSvgText(textEl, text) {
+      textEl.textContent = text;
+      const len = text.length;
+      if (len <= 8) {
+        textEl.setAttribute('font-size', '23');
+      } else if (len <= 12) {
+        textEl.setAttribute('font-size', '18');
+      } else {
+        textEl.setAttribute('font-size', '14.5');
+      }
+    }
+
+    function updateNames() {
+      const left = getLeftName();
+      const right = getRightName();
+      fitSvgText(wheelTextLeft, left);
+      fitSvgText(wheelTextRight, right);
+      scoreNameLeft.textContent = left;
+      scoreNameRight.textContent = right;
+    }
+
+    nameLeftInput.addEventListener('input', updateNames);
+    nameRightInput.addEventListener('input', updateNames);
+
+    // Web Audio API Synthesized Sounds (No external files needed)
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTickSound() {
+      if (!soundEnabled) return;
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(180, audioCtx.currentTime + 0.03);
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.03);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.035);
+    }
+
+    function playWinChime() {
+      if (!soundEnabled) return;
+      initAudio();
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        const start = audioCtx.currentTime + idx * 0.08;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.18, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.4);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + 0.42);
+      });
+    }
+
+    soundToggle.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggle.textContent = soundEnabled ? '🔊 Sound On' : '🔇 Muted';
+    });
+
+    // Confetti Burst Animation
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const ctx = confettiCanvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti(colorHex) {
+      particles = [];
+      const colors = [colorHex, '#fde047', '#ffffff', '#38bdf8', '#fb7185'];
+      for (let i = 0; i < 85; i++) {
+        particles.push({
+          x: confettiCanvas.width / 2,
+          y: confettiCanvas.height / 2 - 40,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 0.75) * 14,
+          size: Math.random() * 7 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12
+        });
+      }
+      requestAnimationFrame(animateConfetti);
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35; // gravity
+        p.rotation += p.vRot;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        ctx.restore();
+      });
+      particles = particles.filter((p) => p.y < confettiCanvas.height + 20);
+      if (particles.length > 0) {
+        requestAnimationFrame(animateConfetti);
+      }
+    }
+
+    // Spin Logic with Quintic Ease-Out Physics
+    function spinWheel() {
+      if (isSpinning) return;
+      isSpinning = true;
+      spinBtn.disabled = true;
+      winnerBanner.className = 'winner-banner';
+      winnerBanner.textContent = 'Spinning...';
+
+      // Avoid landing dead-on 0 or 180 boundary lines
+      let extraDegrees = Math.floor(Math.random() * 360);
+      const normalizedTest = (currentAngle + extraDegrees) % 360;
+      if (normalizedTest < 5 || normalizedTest > 355 || (normalizedTest > 175 && normalizedTest < 185)) {
+        extraDegrees += 14;
+      }
+
+      const fullSpins = (5 + Math.floor(Math.random() * 4)) * 360;
+      const startAngle = currentAngle;
+      const targetAngle = currentAngle + fullSpins + extraDegrees;
+      const duration = 3800; // ms
+      const startTime = performance.now();
+      let lastNotch = Math.floor(startAngle / 22.5);
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+
+        // Quintic ease-out curve for realistic friction slowdown
+        const easeOut = 1 - Math.pow(1 - progress, 5);
+        currentAngle = startAngle + (targetAngle - startAngle) * easeOut;
+
+        arrowGroup.setAttribute('transform', `rotate(${currentAngle} 200 200)`);
+
+        // Play tick sound every 22.5 degrees (16 notches per rotation)
+        const currentNotch = Math.floor(currentAngle / 22.5);
+        if (currentNotch !== lastNotch) {
+          playTickSound();
+          lastNotch = currentNotch;
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          finishSpin();
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    function finishSpin() {
+      isSpinning = false;
+      spinBtn.disabled = false;
+
+      // Normalize angle between 0 and 360
+      // 0..180 = Right Half (Friend), 180..360 = Left Half (You)
+      const finalAngle = ((currentAngle % 360) + 360) % 360;
+
+      if (finalAngle >= 0 && finalAngle < 180) {
+        const winner = getRightName();
+        scoreRight++;
+        scoreRightEl.textContent = scoreRight;
+        winnerBanner.textContent = `🎉 ${winner} Wins!`;
+        winnerBanner.classList.add('active-right');
+        launchConfetti('#f43f5e');
+      } else {
+        const winner = getLeft
